@@ -17230,7 +17230,9 @@ async function saveTripBooking(review) {
     baseAmount:entries.reduce((sum,e)=>sum+e.flight.bookingReceipt.baseAmount,0),
     seatAmount:entries.reduce((sum,e)=>sum+e.flight.bookingReceipt.seatAmount,0),
     totalAmount:review.paymentMethod === "miles" ? milesTotal : booked.totalFare,
-    flights:entries.map(e=>({...e.flight.bookingReceipt,direction:e.leg.direction,flightId:e.flightRef.id,aircraftType:e.flight.aircraftType}))};
+    flights:entries.map(e=>({...e.flight.bookingReceipt,direction:e.leg.direction,flightId:e.flightRef.id,aircraftType:e.flight.aircraftType,
+      internationalUSDeparture:e.flight.internationalUSDeparture === true,internationalUSArrival:e.flight.internationalUSArrival === true,
+      usPreclearance:e.flight.usPreclearance === true}))};
   const data = {...booked,customerEmail:review.customerEmail,emailNotificationsVersion:1,
     passengerName:receipt.passengerName,paymentStatus:review.paymentMethod === "card" ? "pending" : "paid",
     bookingReceipt:receipt,createdAt:serverTimestamp(),
