@@ -17140,8 +17140,8 @@ function tripConnection(previous, next) {
   const departure = getActualTimes(next).actualGateDeparture || getDepartureDateTime(next);
   if (!arrival || !departure || !Number.isFinite(arrival.getTime()) || !Number.isFinite(departure.getTime())) return null;
   const minutes = Math.round((departure-arrival)/60000);
-  const type = minutes < 40 ? "Risky" : minutes < 60 ? "Tight" : minutes < 120 ? "Normal" : "Relaxed";
-  const color = {Risky:"#fb5050",Tight:"#f2b63e",Normal:"#aaf7a4",Relaxed:"#fbfefb"}[type];
+  const type = minutes < 60 ? "Risky" : minutes < 120 ? "Tight" : minutes < 240 ? "Normal" : minutes < 360 ? "Relaxed" : "Long";
+  const color = {Risky:"#fb5050",Tight:"#f2b63e",Normal:"#aaf7a4",Relaxed:"#fbfefb",Long:"#918d8d"}[type];
   const duration = formatDurationFromMinutes(Math.abs(minutes));
   return {minutes,type,color,airport:previous.arrivalAirport,duration:minutes < 0 ? `Missed by ${duration}` : duration,icon:`${type.toLowerCase()}.png`};
 }
