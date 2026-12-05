@@ -10284,7 +10284,7 @@ function updateRenewPassportPaymentUI() {
 }
     function isUSPreclearanceAirport(code) {
   const airport = String(code || "").trim().toUpperCase();
-  return airport === "DUB" || airport === "AUH";
+  return airport === "DUB" || airport === "AUH" || airport === "YYC";
 }
 
 function flightUsesUSPreclearance(flight) {
