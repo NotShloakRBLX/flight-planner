@@ -17096,9 +17096,6 @@ function validateTrip(trip) {
       throw new Error("Each connecting flight must depart after the previous arrival.");
     }
   });
-  if (trip.type === "round" && returning.at(-1).flight.arrivalAirport !== depart[0].flight.departureAirport) {
-    throw new Error("The last return flight must arrive at your original departure airport.");
-  }
   return true;
 }
 function bookTrip(trip, method) {
