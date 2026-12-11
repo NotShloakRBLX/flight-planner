@@ -7444,7 +7444,6 @@ transition: transform 0.25s ease, opacity 0.25s ease, border-color 0.25s ease;
     body.trip-leg-editing .trip-edit-banner { display: block; }
     .trip-cabin-back { display: none; }
     body.trip-leg-editing .trip-cabin-back { display: block; }
-    body.viewing-trip-flight #deleteFlightButton { display: none; }
     .trips-page:not(.trips-creation) .trips-shell { max-width: 430px; padding-left: 18px; padding-right: 18px; }
     .trips-creation .trips-shell { max-width: 1060px; padding-top: 42px; }
     .trips-creation .trips-header { margin-bottom: 28px; }
@@ -9746,14 +9745,14 @@ async function completeFlightWithNfl(completedFlight) {
 }
 
 async function deleteFlightWithNfl(deletingFlight) {
-  if (deletingFlight.tripId) throw new Error("Delete the whole trip instead of an individual flight.");
+  if (deletingFlight.tripId) return deleteTripBooking(deletingFlight.tripId,deletingFlight.id);
   if (deletingFlight.nflMatch) await nflMigrateLegacyMatch();
   return runTransaction(db, async batch => {
     const flightRef = getFlightRef(deletingFlight.id);
     const flightSnapshot = await batch.get(flightRef);
     if (!flightSnapshot.exists()) return false;
     deletingFlight = { id: deletingFlight.id, ...flightSnapshot.data() };
-    if (deletingFlight.tripId) throw new Error("Delete the whole trip instead of an individual flight.");
+    if (deletingFlight.tripId) throw new Error("This flight now belongs to a trip. Reload before deleting it.");
     const cardRef = deletingFlight.paymentMethod === "card" && deletingFlight.paymentTransactionId
       ? doc(db, "cardTransactions", deletingFlight.paymentTransactionId) : null;
     const cardSnap = cardRef ? await batch.get(cardRef) : null;
@@ -15173,11 +15172,12 @@ document.body.style.overflow = "hidden";
     }
 
     function openManagementDeleteModal() {
-      if (activeFlight?.tripId) return;
       if (!activeFlight || isManagementDeletingFlight) return;
 
       const flightLabel = `${activeFlight.airline || "AA"}${activeFlight.flightNumber || ""}`;
-      managementDeleteModalText.textContent = `This removes ${flightLabel} from Flight Management, the main site, documents, Aviator Reserve, and connected records.`;
+      managementDeleteModalText.textContent = activeFlight.tripId
+        ? `Delete ${flightLabel} from this trip? Its cost will be removed from the pending trip charge (or refunded if paid with miles). The other flights will stay. If no flights remain, the trip will be deleted.`
+        : `This removes ${flightLabel} from Flight Management, the main site, documents, Aviator Reserve, and connected records.`;
       openManagementModal(managementDeleteModal);
     }
 
@@ -15291,7 +15291,7 @@ document.body.style.overflow = "hidden";
   document.body.style.overflow = "";
   document.body.classList.remove("viewing-trip-flight");
   tripDetailsReturnId = "";
-  if (returnTripId) showTrips("trip", returnTripId);
+  if (returnTripId) showTrips(trips.some(trip=>trip.id===returnTripId) ? "trip" : "list", returnTripId);
 }
 
     detailBoardingPassCard.addEventListener("click", () => {
@@ -17283,39 +17283,52 @@ async function saveTripBooking(review) {
 // TRIP_BOOKING_END
 
 // TRIP_DELETE_START
-async function deleteTripBooking(id) {
+async function deleteTripBooking(id, flightId = null) {
   await consolidatePendingTripCharge(id);
   const ref=doc(db,"trips",id);
-  const removed=[];
-  await runTransaction(db,async transaction=>{
+  const result=await runTransaction(db,async transaction=>{
     const snapshot=await transaction.get(ref);
     if (!snapshot.exists()) return;
     const trip=snapshot.data();
+    const selected=flightId ? trip.legs.find(leg=>(leg.flightId || leg.flight.id) === flightId) : null;
+    if (flightId && !selected) return;
+    if (selected?.flight.phase === "completed") throw new Error("Completed flights cannot be cancelled.");
+    const remaining=flightId ? trip.legs.filter(leg=>leg!==selected) : [];
+    const keepTrip=remaining.some(leg=>leg.flight.phase !== "completed");
+    if (flightId && trip.paymentMethod === "card" && trip.billingVersion !== 2) {
+      throw new Error("This older trip charge could not be consolidated. Delete the whole trip instead.");
+    }
     const combinedRef=trip.billingVersion === 2 && trip.paymentMethod === "card" ? doc(db,"cardTransactions",trip.paymentTransactionId) : null;
     const combined=combinedRef ? await transaction.get(combinedRef) : null;
     if (combinedRef && !combined.exists()) throw new Error("The trip charge is missing. Reload before deleting this trip.");
+    if (flightId && combinedRef && combined.data().status !== "pending") throw new Error("Only pending trip charges can be adjusted.");
     const rows=[];
     for (const leg of snapshot.data().legs) {
+      if (flightId && (leg.flightId || leg.flight.id) !== flightId) continue;
       const flightRef=getFlightRef(leg.flightId || leg.flight.id);
       const flightSnapshot=await transaction.get(flightRef);
       if (!flightSnapshot.exists()) continue;
       const flight={id:flightRef.id,...flightSnapshot.data()};
+      if (flight.tripId !== id || flight.phase === "completed") throw new Error("The flight changed. Reload before deleting it.");
       const cardRef=!combinedRef && flight.paymentMethod === "card" && flight.paymentTransactionId ? doc(db,"cardTransactions",flight.paymentTransactionId) : null;
       const card=cardRef ? await transaction.get(cardRef) : null;
       const match=flight.nflMatch ? await transaction.get(nflMatchRef(flight.nflMatch.id)) : null;
       rows.push({flight,flightRef,cardRef,card:card?.data(),match:match?.data()});
     }
+    if (flightId && !rows.length) throw new Error("The flight is no longer available. Reload before deleting it.");
     let refund=0,credit=0;
     if (combinedRef && combined.exists() && combined.data().status === "pending") {
       const completed=new Set(trip.legs.filter(leg=>leg.flight.phase === "completed").map(leg=>leg.flightId || leg.flight.id));
-      const kept=(combined.data().tripLegs || []).filter(leg=>completed.has(leg.flightId));
+      const allocations=combined.data().tripLegs || [];
+      if (flightId && !allocations.some(leg=>leg.flightId === flightId)) throw new Error("The trip fare allocation is missing. Reload before deleting this flight.");
+      const kept=allocations.filter(leg=>flightId ? leg.flightId !== flightId : completed.has(leg.flightId));
       if (!kept.length) transaction.delete(combinedRef);
       else {
         const amount=Math.round(kept.reduce((sum,leg)=>sum+leg.amount,0)*100)/100;
         const milesEarned=kept.reduce((sum,leg)=>sum+leg.milesEarned,0);
         transaction.update(combinedRef,{amount,baseFare:kept.reduce((sum,leg)=>sum+leg.baseFare,0),seatCost:kept.reduce((sum,leg)=>sum+leg.seatCost,0),
-          tripLegs:kept,milesEarned,status:"approved",postedAt:serverTimestamp(),updatedAt:serverTimestamp()});
-        transaction.set(doc(db,"cardAccount","aviatorReserve"),{currentBalance:increment(amount),rewardsMiles:increment(milesEarned),updatedAt:serverTimestamp()},{merge:true});
+          tripLegs:kept,milesEarned,status:keepTrip ? "pending" : "approved",...(!keepTrip ? {postedAt:serverTimestamp()} : {}),updatedAt:serverTimestamp()});
+        if (!keepTrip) transaction.set(doc(db,"cardAccount","aviatorReserve"),{currentBalance:increment(amount),rewardsMiles:increment(milesEarned),updatedAt:serverTimestamp()},{merge:true});
       }
     }
     for (const {flight,flightRef,cardRef,card,match} of rows) {
@@ -17328,17 +17341,21 @@ async function deleteTripBooking(id) {
     }
     if (refund>0) {
       transaction.set(doc(db,"miles","balance"),{balance:increment(refund),updatedAt:serverTimestamp()},{merge:true});
-      transaction.set(doc(db,"mileTransactions",`trip_${id}_refund`),{type:"earned",title:"Trip Purchase Refund",amount:refund,tripId:id,tripName:trip.name,
+      transaction.set(doc(db,"mileTransactions",flightId ? `trip_${id}_${flightId}_refund` : `trip_${id}_refund`),{type:"earned",title:flightId ? "Trip Flight Refund" : "Trip Purchase Refund",amount:refund,tripId:id,tripName:trip.name,
         bookingAirline:trip.bookingAirline || "",bookingAirlineName:trip.bookingAirlineName || "MSFS Trips",createdAt:serverTimestamp()});
     }
     if (credit>0) transaction.set(doc(db,"cardAccount","aviatorReserve"),{currentBalance:increment(-credit),updatedAt:serverTimestamp()},{merge:true});
-    transaction.delete(ref);
-    removed.push(...rows.map(row=>row.flight.id));
+    const updated=keepTrip ? {...trip,legs:remaining,totalFare:Math.round(remaining.reduce((sum,leg)=>sum+Number(leg.flight.totalFare || 0),0)*100)/100} : null;
+    if (updated) transaction.update(ref,{legs:updated.legs,totalFare:updated.totalFare,updatedAt:serverTimestamp()});
+    else transaction.delete(ref);
+    return {removed:rows.map(row=>row.flight.id),trip:updated};
   });
-  removed.forEach(flightId=>allFlights.delete(flightId));
-  latestFlightsCache=latestFlightsCache.filter(flight=>flight.tripId!==id);
-  trips=trips.filter(trip=>trip.id!==id);
+  if (!result) return false;
+  result.removed.forEach(removedId=>allFlights.delete(removedId));
+  latestFlightsCache=latestFlightsCache.filter(flight=>!result.removed.includes(flight.id));
+  trips=trips.flatMap(trip=>trip.id!==id ? [trip] : result.trip ? [{...result.trip,id}] : []);
   renderHomeFlights();
+  return true;
 }
 // TRIP_DELETE_END
 
@@ -17918,7 +17935,7 @@ renderTripsHome();
         });
       } catch (error) {
         console.error("Error deleting flight:", error);
-        alert("Flight could not be deleted. Check your Firestore rules.");
+        alert(error?.message || "Flight could not be deleted. Please try again.");
         isManagementDeletingFlight = false;
         updateManagementDeleteButton();
       }
