@@ -14702,7 +14702,7 @@ document.body.style.overflow = "hidden";
         ? `Locked for active flight · ${checklistProfileLabel}`
         : `Checklist profile · ${checklistProfileLabel}`;
       managementAircraftPanel.classList.toggle("locked", aircraftLocked);
-      managementAircraftControl.disabled = aircraftLocked;
+      managementAircraftControl.disabled = aircraftLocked || managementChecklistSaves.has(activeFlight.id);
       renderManagementAircraftMenu();
 
       updateCompleteFlightButton(activeFlight);
@@ -14741,20 +14741,23 @@ document.body.style.overflow = "hidden";
       return MANAGEMENT_CHECKLIST_PROFILES[getManagementChecklistProfileKey(flight)] || MANAGEMENT_CHECKLIST_PROFILES.a320Family;
     }
 
+    // Keep rapid selections ahead of older Firestore snapshots until their writes finish.
+    const managementChecklistSaves = new Map();
     function getManagementChecklistState(flight = activeFlight) {
-      const checklist = flight?.managementChecklist || {};
+      const pending = managementChecklistSaves.get(flight?.id)?.latest;
+      const checklist = pending?.managementChecklist || flight?.managementChecklist || {};
       return {
         index: Math.min(Number(checklist.index || 0), getManagementChecklistSections(flight).length - 1),
         checks: checklist.checks || {},
         lockedSections: Array.isArray(checklist.lockedSections) ? checklist.lockedSections : [],
-        complete: checklist.complete === true || flight?.checklistComplete === true
+        complete: checklist.complete === true || (pending ? pending.checklistComplete : flight?.checklistComplete) === true
       };
     }
 
-    function serializeManagementChecklistState(nextState) {
+    function serializeManagementChecklistState(nextState, flight = activeFlight) {
       return {
-        aircraftType: activeFlight?.aircraftType || "A320",
-        profileKey: getManagementChecklistProfileKey(activeFlight),
+        aircraftType: flight?.aircraftType || "A320",
+        profileKey: getManagementChecklistProfileKey(flight),
         index: nextState.index,
         checks: nextState.checks,
         lockedSections: nextState.lockedSections,
@@ -14764,20 +14767,50 @@ document.body.style.overflow = "hidden";
     }
 
     async function saveManagementChecklist(nextState) {
-      if (!activeFlight) return;
-
-      const managementChecklist = serializeManagementChecklistState(nextState);
-      await updateSiteFlight(activeFlight.id, {
-        managementChecklist,
+      if (!activeFlight) return false;
+      const flight = activeFlight;
+      const updates = {
+        managementChecklist: serializeManagementChecklistState(nextState, flight),
         checklistComplete: nextState.complete === true,
         updatedAt: serverTimestamp()
-      });
-
-      activeFlight = {
-        ...activeFlight,
-        managementChecklist,
-        checklistComplete: nextState.complete === true
       };
+      let queue = managementChecklistSaves.get(flight.id);
+      if (!queue) {
+        queue = { pending: 0, tail: Promise.resolve(), confirmed: {
+          managementChecklist: flight.managementChecklist || null,
+          checklistComplete: flight.checklistComplete === true
+        }};
+        managementChecklistSaves.set(flight.id, queue);
+      }
+      queue.navigating = queue.navigating || nextState.index !== getManagementChecklistState(flight).index || nextState.complete;
+      queue.latest = updates;
+      queue.pending++;
+      const nextButton = managementChecklistNav.querySelector('[data-checklist-nav="next"]');
+      if (nextButton) { nextButton.disabled = true; nextButton.classList.remove("ready"); }
+      managementAircraftControl.disabled = true;
+      const write = queue.tail.then(() => updateSiteFlight(flight.id, updates)).then(() => {
+        queue.confirmed = { managementChecklist: updates.managementChecklist, checklistComplete: updates.checklistComplete };
+      });
+      queue.tail = write.catch(() => {});
+      try {
+        await write;
+        return activeFlight?.id === flight.id;
+      } catch (error) {
+        console.error("Checklist could not be saved:", error);
+        if (activeFlight?.id === flight.id) showManagementMiniToast("Checklist could not be saved. Please try again.");
+        return false;
+      } finally {
+        queue.pending--;
+        if (!queue.pending) {
+          managementChecklistSaves.delete(flight.id);
+          if (activeFlight?.id === flight.id) {
+            activeFlight = { ...activeFlight, ...queue.confirmed };
+            renderManagementChecklistSummary();
+            managementAircraftControl.disabled = Boolean(activeFlight.actualGateDeparture) || getFlightPhase(activeFlight) === "boarding";
+            updateCompleteFlightButton(activeFlight);
+          }
+        }
+      }
     }
 
     function isManagementChecklistAvailable() {
@@ -14801,7 +14834,7 @@ document.body.style.overflow = "hidden";
       const section = sections[checklistState.index] || sections[0];
       const checkedItems = new Set(checklistState.checks[section.key] || []);
       const requiredCount = Number(section.requiredCount || section.items.length);
-      const requiredComplete = section.items.slice(0, requiredCount).every((_, index) => checkedItems.has(index));
+      const requiredComplete = !managementChecklistSaves.has(activeFlight?.id) && section.items.slice(0, requiredCount).every((_, index) => checkedItems.has(index));
       const isSectionLocked = checklistState.lockedSections.includes(section.key) || checklistState.complete;
 
       managementChecklistStatus.textContent = checklistState.complete ? "Complete" : available ? `${checklistState.index + 1}/${sections.length}` : "Locked";
@@ -14870,6 +14903,8 @@ document.body.style.overflow = "hidden";
       const navButton = event.target.closest("[data-checklist-nav]");
 
       if (!activeFlight || (!itemButton && !navButton)) return;
+      if (managementChecklistSaves.get(activeFlight.id)?.navigating) return;
+      if (navButton && managementChecklistSaves.has(activeFlight.id)) return;
 
       const sections = getManagementChecklistSections(activeFlight);
       const checklistState = getManagementChecklistState(activeFlight);
@@ -14915,7 +14950,7 @@ document.body.style.overflow = "hidden";
           ...checklistState,
           index: Math.max(0, checklistState.index - 1)
         };
-        await saveManagementChecklist(nextState);
+        if (!await saveManagementChecklist(nextState)) return;
         renderManagementChecklistSummary("back");
         return;
       }
@@ -14930,7 +14965,7 @@ document.body.style.overflow = "hidden";
           checks,
           index: Math.min(sections.length - 1, checklistState.index + 1)
         };
-        await saveManagementChecklist(nextState);
+        if (!await saveManagementChecklist(nextState)) return;
         renderManagementChecklistSummary("next");
         return;
       }
@@ -14945,7 +14980,7 @@ document.body.style.overflow = "hidden";
         complete: lastSection
       };
 
-      await saveManagementChecklist(nextState);
+      if (!await saveManagementChecklist(nextState)) return;
       renderManagementChecklistSummary(lastSection ? "" : "next");
       updateCompleteFlightButton(activeFlight);
       showManagementMiniToast(lastSection ? "Checklist has been completed!" : "Checklist section complete!");
@@ -15331,7 +15366,7 @@ managementAircraftControl.addEventListener("click", (event) => {
 });
 managementAircraftMenu.addEventListener("click", async (event) => {
   const option = event.target.closest("[data-aircraft-code]");
-  if (!option || !activeFlight || managementAircraftPanel.classList.contains("locked")) return;
+  if (!option || !activeFlight || managementAircraftPanel.classList.contains("locked") || managementChecklistSaves.has(activeFlight.id)) return;
 
   const aircraftType = option.dataset.aircraftCode;
 
