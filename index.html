@@ -17126,7 +17126,7 @@ function validateTrip(trip) {
         !/^[A-Z0-9]{3,4}$/.test(flight.arrivalAirport || "") || flight.departureAirport === flight.arrivalAirport ||
         !Number.isFinite(flight.totalFare) || flight.totalFare <= 0) throw new Error("Finish every flight before checkout.");
     const previous = trip.legs[index - 1]?.flight;
-    if (previous && previous.arrivalAirport !== flight.departureAirport) throw new Error("Each flight must depart from the previous arrival airport.");
+    if (previous && trip.legs[index - 1].direction === leg.direction && previous.arrivalAirport !== flight.departureAirport) throw new Error("Each flight must depart from the previous arrival airport.");
     if (previous && `${flight.flightDateRaw}T${flight.scheduledDeparture}` <= tripArrivalLocal(previous)) {
       throw new Error("Each connecting flight must depart after the previous arrival.");
     }
@@ -17762,7 +17762,7 @@ function validateTripFlightForm() {
   const trip = currentTrip();
   const legIndex = trip.legs.findIndex(leg => leg.id === tripLegContext.legId);
   const previous = trip.legs[legIndex-1]?.flight;
-  if (previous && previous.arrivalAirport !== dep) { alert(`This flight must depart from ${previous.arrivalAirport}.`); return false; }
+  if (previous && trip.legs[legIndex-1].direction === trip.legs[legIndex].direction && previous.arrivalAirport !== dep) { alert(`This flight must depart from ${previous.arrivalAirport}.`); return false; }
   if (previous && `${flightDateInput.value}T${scheduledDepartureInput.value}` <= tripArrivalLocal(previous)) { alert("Schedule this flight after the previous arrival."); return false; }
   return true;
 }
