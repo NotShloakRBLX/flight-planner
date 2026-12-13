@@ -1,0 +1,11 @@
+{
+  "id": "./",
+  "name": "MSFS Flight Operations",
+  "short_name": "MSFS Flights",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#070b18",
+  "theme_color": "#070b18",
+  "icons": [{"src":"./msfs-flight-operations-avatar.png","sizes":"1254x1254","type":"image/png","purpose":"any"}]
+}
