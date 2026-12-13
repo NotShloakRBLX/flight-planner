@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MSFS Flight Tracker</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./msfs-flight-operations-avatar.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="MSFS Flights" />
+  <meta name="theme-color" content="#070b18" />
+  <link rel="stylesheet" href="./push-notifications.css" />
 
   <style>
     * {
@@ -7534,6 +7540,7 @@ transition: transform 0.25s ease, opacity 0.25s ease, border-color 0.25s ease;
   <main class="app" id="flightsPage">
     <header class="page-header">
       <h1 class="page-title">Flights</h1>
+      <button class="passport-button" id="pushSettingsButton" type="button" aria-label="Notifications" title="Notifications"><img src="./notification-bell.svg" alt="" /></button>
 
       <div class="header-line"></div>
 
@@ -7563,6 +7570,12 @@ transition: transform 0.25s ease, opacity 0.25s ease, border-color 0.25s ease;
   </main>
 
   <section class="trips-page" id="tripsPage" aria-label="Trips" inert><div class="trips-shell" id="tripsContent"></div></section>
+  <dialog class="push-dialog" id="pushDialog" aria-labelledby="pushTitle" aria-describedby="pushMessage">
+    <header><h2 id="pushTitle">Notifications</h2><button type="button" class="push-close" id="pushClose" aria-label="Close notifications" title="Close">&times;</button></header>
+    <h3 id="pushStatus">Checking this device...</h3>
+    <p id="pushMessage" role="status" aria-live="polite"></p>
+    <div class="push-actions"><button id="pushEnable" type="button" hidden disabled>Enable notifications</button><button id="pushTest" type="button" hidden>Send test notification</button><button id="pushDisable" type="button" hidden>Disable on this device</button></div>
+  </dialog>
   <div class="trips-modal" id="tripsModal" inert><section class="trips-dialog" role="dialog" aria-modal="true" aria-labelledby="tripsDialogTitle" tabindex="-1" id="tripsDialog"></section></div>
   <section class="cbp-page" id="cbpPage">
   <div class="cbp-shell">
@@ -8884,6 +8897,7 @@ transition: transform 0.25s ease, opacity 0.25s ease, border-color 0.25s ease;
   </div>
 
   <script type="module">
+    import { setupPushNotifications } from "./push-notifications.js";
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 
     import {
@@ -17975,6 +17989,7 @@ renderTripsHome();
         updateManagementDeleteButton();
       }
     });
+    setupPushNotifications({ getUser: ensureOwnerAuthFresh });
   </script>
 </body>
 </html>
