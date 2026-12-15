@@ -4050,6 +4050,24 @@ transition: transform 0.25s ease, opacity 0.25s ease, border-color 0.25s ease;
       text-align: left;
     }
 
+    .management-embed-page .management-documents-link {
+      display: grid;
+      grid-template-columns: 48px minmax(0, 1fr) 38px;
+      align-items: center;
+      gap: 13px;
+      min-height: 82px;
+      color: #fff;
+      text-decoration: none;
+      background: linear-gradient(120deg, rgba(255,255,255,0.26), rgba(215,220,230,0.12) 58%, rgba(255,255,255,0.05)), #202632;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .management-embed-page .management-documents-link:hover { border-color: rgba(255,255,255,0.5); }
+    .management-embed-page .management-documents-link:active { transform: scale(0.985); }
+    .management-embed-page .management-documents-link:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+    .management-embed-page .management-documents-link .aircraft-mark { background: rgba(255,255,255,0.13); }
+    .management-embed-page .management-documents-title { font-size: 24px; line-height: 1.2; font-weight: 850; letter-spacing: 0; overflow-wrap: anywhere; }
+    .management-embed-page .management-documents-link .aircraft-chevron { font-size: 28px; line-height: 1; }
+
     .management-embed-page .aircraft-mark {
       width: 48px;
       height: 48px;
@@ -8346,6 +8364,11 @@ transition: transform 0.25s ease, opacity 0.25s ease, border-color 0.25s ease;
         </div>
       </section>
 
+      <a class="aircraft-panel management-documents-link" id="managementDocumentsLink" href="https://notshloakrblx.github.io/flight-documents/">
+        <span class="aircraft-mark"><img src="./documents.png" alt="" aria-hidden="true" loading="lazy" /></span>
+        <span class="management-documents-title">Documents</span>
+        <span class="aircraft-chevron" aria-hidden="true">&#8250;</span>
+      </a>
       <section class="aircraft-panel" id="managementAircraftPanel">
         <button class="aircraft-control" id="managementAircraftControl" type="button" aria-haspopup="listbox" aria-expanded="false">
           <div class="aircraft-mark">
