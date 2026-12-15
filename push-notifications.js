@@ -56,7 +56,8 @@ export function setupPushNotifications({getUser}) {
       subscription=await registration.pushManager.getSubscription();
       const settings=await call({action:'settings',...(subscription ? {id:await deviceId(subscription)} : {})});
       key=settings.publicKey;registered=!!subscription && settings.registered && Notification.permission==='granted';
-      message.textContent=Notification.permission==='denied' ? 'Allow notifications for MSFS Flights in your device notification settings, then reopen this panel.' : 'Test notifications only. Automatic flight alerts are not enabled yet.';
+      message.textContent=Notification.permission==='denied' ? 'Allow notifications for MSFS Flights in your device notification settings, then reopen this panel.'
+        : registered ? 'Flight reminders and status updates are enabled for this device. Send a test to check delivery.' : 'Enable notifications for flight reminders and status updates on this device.';
     } catch {message.textContent='Could not load notification settings. Close this panel and try again. Check that the push files have been uploaded.';}
     finally {busy=false;controls();}
   }
