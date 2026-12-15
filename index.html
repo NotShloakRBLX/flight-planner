@@ -7905,7 +7905,7 @@ transition: transform 0.25s ease, opacity 0.25s ease, border-color 0.25s ease;
 
 <div class="toggle-field">
   <div class="toggle-text">
-    <div class="toggle-title">EDT Arrival</div>
+    <div class="toggle-title">EST Arrival</div>
     <div class="toggle-subtitle">Convert arrival time back to origin time</div>
   </div>
 
@@ -7944,10 +7944,10 @@ transition: transform 0.25s ease, opacity 0.25s ease, border-color 0.25s ease;
   <input id="timezoneDifference" type="text" placeholder="-6 or +5 / -6 30" />
 </div>
 
-          <div class="edt-offset-options" id="edtOffsetOptions">
+          <div class="edt-offset-options active" id="edtOffsetOptions">
   <div class="form-field">
-    <label for="edtOffset">EDT offset</label>
-    <input id="edtOffset" type="text" placeholder="+14 or -5 / +14 30" />
+    <label for="edtOffset">EST offset</label>
+    <input id="edtOffset" type="text" placeholder="+5, -3 or +5 30 (use +0 for EST)" required />
   </div>
 </div>
 
@@ -9466,6 +9466,8 @@ const PASSPORT_RENEWAL_COST = 85;
     timezoneDifferenceInput.addEventListener("input", updateEDTOffsetVisibility);
 
 edtArrivalToggle.addEventListener("change", updateEDTOffsetVisibility);
+edtOffsetInput.addEventListener("input",()=>edtOffsetInput.setCustomValidity(""));
+flightForm.addEventListener("reset",()=>queueMicrotask(updateEDTOffsetVisibility));
 
 intlUSArrivalToggle.addEventListener("change", () => {
   if (intlUSArrivalToggle.checked) {
@@ -10985,17 +10987,32 @@ function formatFutureDeparturePanel(flight) {
     }
 
     function updateEDTOffsetVisibility() {
-  const hasTimezoneChange = timezoneDifferenceInput.value.trim() !== "";
   const usesEDTArrivalMode = edtArrivalToggle.checked;
-
-  const shouldShow = hasTimezoneChange && !usesEDTArrivalMode;
+  const shouldShow = !usesEDTArrivalMode;
 
   edtOffsetOptions.classList.toggle("active", shouldShow);
-
-  if (!shouldShow) {
-    edtOffsetInput.value = "";
-  }
+  edtOffsetInput.required = shouldShow;
+  edtOffsetInput.disabled = !shouldShow;
+  edtOffsetInput.setCustomValidity("");
 }
+
+    function parseESTOffset(value) {
+      const parts=String(value || "").trim().match(/^([+-]?)(\d{1,2})(?:[:\s]+(\d{1,2}))?$/);
+      if (!parts || Number(parts[2]) > 23 || Number(parts[3] || 0) > 59) return null;
+      return (parts[1] === "-" ? -1 : 1) * (Number(parts[2])*60 + Number(parts[3] || 0));
+    }
+    function validateArrivalESTOffset() {
+      if (edtArrivalToggle.checked) return true;
+      if (parseESTOffset(edtOffsetInput.value) !== null) return true;
+      edtOffsetInput.setCustomValidity("Enter the arrival city's offset from EST, such as +5 or +5 30. Use +0 for EST.");
+      edtOffsetInput.reportValidity(); edtOffsetInput.focus();
+      return false;
+    }
+    function formatESTOffset(minutes) {
+      if (!Number.isFinite(minutes)) return "";
+      const absolute=Math.abs(minutes);
+      return `${minutes < 0 ? "-" : "+"}${Math.floor(absolute/60)}${absolute%60 ? " "+absolute%60 : ""}`;
+    }
     
     function parseTimezoneDifference(value) {
       const cleaned = String(value || "").trim();
@@ -11060,7 +11077,7 @@ function formatFutureDeparturePanel(flight) {
     const convertedTime = new Date(arrivalDateTime);
     convertedTime.setMinutes(convertedTime.getMinutes() - timezoneInfo.totalMinutes);
 
-    timezoneSubtitle.textContent = `${formatTime12Hour(flight.scheduledArrival)} EDT arrival is ${formatDateTime12Hour(convertedTime)} ${flight.cityDeparture || "departure"} time`;
+    timezoneSubtitle.textContent = `${formatTime12Hour(flight.scheduledArrival)} EST arrival is ${formatDateTime12Hour(convertedTime)} ${flight.cityDeparture || "departure"} time`;
     return;
   }
 
@@ -11072,7 +11089,7 @@ function formatFutureDeparturePanel(flight) {
     if (destinationTime) {
       destinationTime.setMinutes(destinationTime.getMinutes() + edtOffsetInfo.totalMinutes);
 
-      timezoneSubtitle.textContent = `${formatTime12Hour(flight.scheduledArrival)} EDT arrival is ${formatDateTime12Hour(destinationTime)} ${flight.cityArrival || "arrival"} time`;
+      timezoneSubtitle.textContent = `${formatTime12Hour(flight.scheduledArrival)} EST arrival is ${formatDateTime12Hour(destinationTime)} ${flight.cityArrival || "arrival"} time`;
       return;
     }
   }
@@ -11080,7 +11097,7 @@ function formatFutureDeparturePanel(flight) {
   const convertedTime = new Date(arrivalDateTime);
   convertedTime.setMinutes(convertedTime.getMinutes() + timezoneInfo.totalMinutes);
 
-  timezoneSubtitle.textContent = `${formatTime12Hour(flight.scheduledArrival)} EDT arrival is ${formatDateTime12Hour(convertedTime)} ${flight.cityArrival || "arrival"} time`;
+  timezoneSubtitle.textContent = `${formatTime12Hour(flight.scheduledArrival)} EST arrival is ${formatDateTime12Hour(convertedTime)} ${flight.cityArrival || "arrival"} time`;
 }
 
     function updateCBPInfoCard(flight) {
@@ -15474,6 +15491,7 @@ document.addEventListener("keydown", (event) => {
       addFlightButton.disabled = false;
     }
   }
+  if (!validateArrivalESTOffset()) return;
   if (!selectedAircraftType) {
     showNotification("Select an aircraft!");
     openAircraftDropdown();
@@ -15512,8 +15530,9 @@ economyRows: economyRowsInput.value.trim() || "",
 economyLetters: economyLettersInput.value.trim().toUpperCase() || "",
     overnight: overnightToggle.checked,
     timezoneDifference: timezoneDifferenceInput.value.trim() || "",
-edtOffset: edtArrivalToggle.checked ? "" : edtOffsetInput.value.trim() || "",
+edtOffset: edtArrivalToggle.checked ? "" : formatESTOffset(parseESTOffset(edtOffsetInput.value)),
 edtArrival: edtArrivalToggle.checked,
+arrivalEstOffsetMinutes: edtArrivalToggle.checked ? 0 : parseESTOffset(edtOffsetInput.value),
 internationalUSArrival: intlUSArrivalToggle.checked,
 internationalUSDeparture: intlUSDepartureToggle.checked,
 usPreclearance: intlUSArrivalToggle.checked && isUSPreclearanceAirport(departureAirportInput.value),
@@ -15893,6 +15912,7 @@ refreshActiveFlight(flight);
 renderHomeFlights();
 startFeaturedCardLiveUpdates();
 refreshTripViews();
+openRequestedPushFlight();
         }, (error) => {
       console.error("Error loading flights:", error);
     });
@@ -17514,6 +17534,17 @@ function updateTripFlightDetails(flight) {
 function resolveSiteFlight(id) {
   return allFlights.get(id) || trips.flatMap(trip=>trip.legs).find(leg=>leg.flightId===id || leg.flight?.id===id)?.flight;
 }
+function openRequestedPushFlight() {
+  const params=new URLSearchParams(window.location.search);
+  const requested=params.get("flightId");
+  if (!requested) return false;
+  const flight=resolveSiteFlight(requested);
+  if (!flight || flight.tripId && !trips.some(trip=>trip.id === flight.tripId)) return false;
+  params.delete("flightId"); params.delete("tripId");
+  window.history.replaceState({},document.title,window.location.pathname+(params.size ? "?"+params : ""));
+  openFlightDetails(flight);
+  return true;
+}
 function startTripsWatcher() {
   onSnapshot(collection(db,"trips"),snapshot=>{
     trips=snapshot.docs.map(item=>({id:item.id,...item.data()}));
@@ -17527,6 +17558,7 @@ function startTripsWatcher() {
     }
     renderHomeFlights();
     const params=new URLSearchParams(window.location.search);
+    if (params.has("flightId") && openRequestedPushFlight()) {tripPlannerResumePending=false;return;}
     const requested=params.get("tripId");
     if (requested && trips.some(trip=>trip.id===requested)) {
       params.delete("tripId");window.history.replaceState({},document.title,window.location.pathname+(params.size ? "?"+params : ""));
@@ -17766,6 +17798,7 @@ async function endTripLeg() {
   showTrips("booking");
 }
 function validateTripFlightForm() {
+  if (!validateArrivalESTOffset()) return false;
   const fields = [departureAirportInput,arrivalAirportInput,departureAirportNameInput,arrivalAirportNameInput,
     cityDepartureInput,cityArrivalInput,flightNumberInput,flightDateInput,scheduledDepartureInput,scheduledArrivalInput,routeDistanceInput];
   const missing = fields.find(field => !field.value.trim());
