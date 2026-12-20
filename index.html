@@ -3915,6 +3915,13 @@ transition: transform 0.25s ease, opacity 0.25s ease, border-color 0.25s ease;
       margin-bottom: 16px;
     }
 
+    .management-embed-page .gate-information-head { border-bottom: 1px solid rgba(255,255,255,0.18); padding-bottom: 15px; }
+    .management-embed-page .gate-information-title { margin: 0; color: #fff; font-size: 24px; line-height: 1.2; font-weight: 900; letter-spacing: 0; }
+    .management-embed-page .gate-information-row .status-time-value { letter-spacing: 0; overflow-wrap: anywhere; }
+    .management-embed-page .gate-reset { display: block; margin-top: 10px; min-height: 32px; padding: 5px 13px; border: 1px solid rgba(255,79,94,0.35); border-radius: 8px; background: rgba(255,79,94,0.14); color: #ff8892; font-size: 12px; font-weight: 800; cursor: pointer; transition: opacity .2s ease, transform .2s ease; }
+    .management-embed-page .gate-reset:active:not(:disabled) { transform: scale(.96); }
+    .management-embed-page .gate-reset:disabled { opacity: .35; cursor: not-allowed; }
+
     .management-embed-page .status-title,
     .management-embed-page .checklist-title {
       margin: 0;
@@ -5379,6 +5386,28 @@ transition: transform 0.25s ease, opacity 0.25s ease, border-color 0.25s ease;
       transform: translateY(-1px);
       filter: brightness(1.06);
     }
+
+    #markPopup { background: linear-gradient(150deg,rgba(89,112,139,.18),transparent 60%), #111b28; max-height: calc(100dvh - 32px); overflow-y: auto; padding: 22px; }
+    #markPopup .phase-mark-heading { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+    #markPopup .phase-summary-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:center; padding:14px 0; border-bottom:1px solid #ffffff20; }
+    #markPopup .phase-summary-value { color:#fff; font-size:18px; line-height:1.35; font-weight:800; letter-spacing:0; overflow-wrap:anywhere; }
+    #markPopup .phase-change { min-height:32px; padding:6px 11px; border:1px solid #fff; border-radius:8px; background:#f4f6f8; color:#111827; font-size:12px; font-weight:800; cursor:pointer; }
+    #markPopup .phase-change:disabled { opacity:.45; cursor:default; }
+    #markPopup .phase-edit-reveal { display:grid; grid-template-rows:0fr; opacity:0; transition:grid-template-rows .28s ease,opacity .22s ease; }
+    #markPopup .phase-edit-reveal.expanded { grid-template-rows:1fr; opacity:1; }
+    #markPopup .phase-edit-inner { min-height:0; overflow:hidden; }
+    #markPopup .phase-edit-inner input { margin-top:10px; border-radius:10px; }
+    #markPopup [hidden] { display:none; }
+    #markPopup .mark-popup-actions { grid-template-columns:minmax(0,.85fr) minmax(0,1.35fr); margin-top:24px; }
+    #markPopup .mark-popup-actions button { height:auto; min-height:54px; padding:12px 10px; border-radius:10px; font-size:14px; line-height:1.25; }
+    #markPopup .cancel-button { background:#b92839; border-color:#f15c6c70; }
+    #markPopup .mark-button:disabled { opacity:.45; cursor:default; }
+    #confirmManagementDeleteButton { position:relative; overflow:hidden; isolation:isolate; transition:opacity .2s ease,filter .2s ease; }
+    #confirmManagementDeleteButton span { position:relative; z-index:1; }
+    #confirmManagementDeleteButton.cooldown { opacity:.75; cursor:not-allowed; }
+    #confirmManagementDeleteButton.cooldown::after { content:''; position:absolute; inset:0; background:rgba(20,0,4,.62); transform-origin:left; animation:delete-cooldown-drain 3s linear forwards; pointer-events:none; }
+    @keyframes delete-cooldown-drain { from { transform:scaleX(1); } to { transform:scaleX(0); } }
+    @media(prefers-reduced-motion:reduce) { #markPopup .phase-edit-reveal { transition:none; } #confirmManagementDeleteButton.cooldown::after { animation:none; } }
 
     .seat-flow-overlay {
   position: fixed;
@@ -8063,7 +8092,7 @@ transition: transform 0.25s ease, opacity 0.25s ease, border-color 0.25s ease;
     </section>
 
     <section class="boarding-pass-info-grid">
-      <article class="boarding-info-card editable-gate-card" id="boardingGateCard" role="button" tabindex="0">
+      <article class="boarding-info-card" id="boardingGateCard">
   <div class="boarding-info-icon image-icon depgate-icon">
     <img src="./depgate.png" alt="Departure gate" />
   </div>
@@ -8364,6 +8393,19 @@ transition: transform 0.25s ease, opacity 0.25s ease, border-color 0.25s ease;
         </div>
       </section>
 
+      <section class="status-panel" id="managementGatePanel" aria-labelledby="managementGateTitle">
+        <header class="status-panel-head gate-information-head"><h2 class="gate-information-title" id="managementGateTitle">Gate Information</h2></header>
+        <div class="status-rows">
+          <section class="status-time-row gate-information-row" data-gate-row="departure">
+            <div><div class="status-row-label">Departure</div><div class="status-time-main"><div class="status-time-value" data-gate-value>--</div></div><div class="status-row-subtitle" data-gate-terminal>Terminal --</div><button class="gate-reset" type="button" data-gate-reset="departure">Reset</button></div>
+            <button class="status-edit-button" type="button" data-gate-change="departure" aria-label="Change departure gate and terminal">Change</button>
+          </section>
+          <section class="status-time-row gate-information-row" data-gate-row="arrival">
+            <div><div class="status-row-label">Arrival</div><div class="status-time-main"><div class="status-time-value" data-gate-value>--</div></div><div class="status-row-subtitle" data-gate-terminal>Terminal --</div><button class="gate-reset" type="button" data-gate-reset="arrival">Reset</button></div>
+            <button class="status-edit-button" type="button" data-gate-change="arrival" aria-label="Change arrival gate and terminal">Change</button>
+          </section>
+        </div>
+      </section>
       <a class="aircraft-panel management-documents-link" id="managementDocumentsLink" href="https://notshloakrblx.github.io/flight-documents/">
         <span class="aircraft-mark"><img src="./documents.png" alt="" aria-hidden="true" loading="lazy" /></span>
         <span class="management-documents-title">Documents</span>
@@ -8432,6 +8474,17 @@ transition: transform 0.25s ease, opacity 0.25s ease, border-color 0.25s ease;
     </section>
   </div>
 
+  <div class="management-modal-layer" id="managementGateModal" role="dialog" aria-modal="true" aria-labelledby="managementGateModalTitle">
+    <section class="management-modal-card">
+      <h2 class="management-modal-title" id="managementGateModalTitle">Change gate</h2>
+      <p class="management-modal-text">Update the gate, terminal, or both. Unassigned fields can be left blank.</p>
+      <div class="management-mark-form">
+        <label><div class="management-field-label">Gate</div><input class="management-mark-input" id="managementGateInput" type="text" maxlength="20" autocomplete="off" placeholder="Gate B15" /></label>
+        <label><div class="management-field-label">Terminal</div><input class="management-mark-input" id="managementTerminalInput" type="text" maxlength="40" autocomplete="off" placeholder="Terminal Main" /></label>
+      </div>
+      <div class="management-modal-actions"><button class="management-modal-button secondary" id="managementGateCancel" type="button">Cancel</button><button class="management-modal-button" id="managementGateSave" type="button">Save gate</button></div>
+    </section>
+  </div>
   <div class="management-modal-layer" id="managementDeleteModal" role="dialog" aria-modal="true" aria-labelledby="managementDeleteModalTitle">
     <section class="management-modal-card delete-card">
       <div class="management-modal-icon">
@@ -8551,12 +8604,20 @@ transition: transform 0.25s ease, opacity 0.25s ease, border-color 0.25s ease;
   
   <div class="mark-popup-overlay" id="markPopupOverlay"></div>
 
-  <section class="mark-popup" id="markPopup">
-    <div class="mark-popup-title" id="markPopupTitle">Mark phase</div>
-    <div class="mark-popup-subtitle">Enter the actual time for this flight phase.</div>
-    <input id="markTimeInput" type="time" />
-    <input id="markGateInput" type="text" placeholder="Gate C12" style="display: none;" />
-    <input id="markTerminalInput" type="text" placeholder="Terminal 1" style="display: none;" />
+  <section class="mark-popup" id="markPopup" role="dialog" aria-modal="true" aria-labelledby="markPopupTitle" aria-hidden="true">
+    <h2 class="phase-mark-heading" id="markPopupTitle">Mark phase</h2>
+    <div class="phase-mark-field" id="markTimeField">
+      <div class="phase-summary-row"><div class="phase-summary-value" id="markTimeSummary">--</div><button class="phase-change" type="button" data-mark-change="time" aria-expanded="false" aria-controls="markTimeEditor">Change</button></div>
+      <div class="phase-edit-reveal" id="markTimeEditor"><div class="phase-edit-inner"><input id="markTimeInput" type="time" aria-label="Phase marking time" disabled /></div></div>
+    </div>
+    <div class="phase-mark-field" id="markGateField" hidden>
+      <div class="phase-summary-row"><div class="phase-summary-value" id="markGateSummary">Gate: --</div><button class="phase-change" type="button" data-mark-change="gate" aria-expanded="false" aria-controls="markGateEditor">Change</button></div>
+      <div class="phase-edit-reveal" id="markGateEditor"><div class="phase-edit-inner"><input id="markGateInput" type="text" placeholder="Gate C12" aria-label="Arrival gate" maxlength="20" disabled /></div></div>
+    </div>
+    <div class="phase-mark-field" id="markTerminalField" hidden>
+      <div class="phase-summary-row"><div class="phase-summary-value" id="markTerminalSummary">Terminal: --</div><button class="phase-change" type="button" data-mark-change="terminal" aria-expanded="false" aria-controls="markTerminalEditor">Change</button></div>
+      <div class="phase-edit-reveal" id="markTerminalEditor"><div class="phase-edit-inner"><input id="markTerminalInput" type="text" placeholder="Terminal Main" aria-label="Arrival terminal" maxlength="40" disabled /></div></div>
+    </div>
 
     <div class="mark-popup-actions">
       <button class="cancel-button" id="cancelMarkButton" type="button">Cancel</button>
@@ -8564,20 +8625,6 @@ transition: transform 0.25s ease, opacity 0.25s ease, border-color 0.25s ease;
     </div>
   </section>
 
-  <div class="passport-popup-overlay" id="boardingGateEditOverlay"></div>
-
-<section class="passport-popup" id="boardingGateEditPopup">
-  <div class="passport-popup-title" id="boardingGateEditTitle">Edit Departure Gate</div>
-  <div class="passport-popup-subtitle" id="boardingGateEditSubtitle">Update gate and terminal before boarding starts.</div>
-
-  <input id="boardingGateEditInput" type="text" placeholder="Gate A2" />
-  <input id="boardingTerminalEditInput" type="text" placeholder="Terminal Main" />
-
-  <div class="passport-popup-actions">
-    <button class="passport-red-button" id="boardingGateEditCancelButton" type="button">Cancel</button>
-    <button class="passport-green-button" id="boardingGateEditSaveButton" type="button">Save</button>
-  </div>
-</section>
   
   <div class="passport-popup-overlay" id="passportPopupOverlay"></div>
 
@@ -9223,14 +9270,6 @@ const boardingPriorityPill = document.getElementById("boardingPriorityPill");
 const boardingGateCard = document.getElementById("boardingGateCard");
 const boardingGateValue = document.getElementById("boardingGateValue");
 const boardingTerminalValue = document.getElementById("boardingTerminalValue");
-const boardingGateEditOverlay = document.getElementById("boardingGateEditOverlay");
-const boardingGateEditPopup = document.getElementById("boardingGateEditPopup");
-const boardingGateEditTitle = document.getElementById("boardingGateEditTitle");
-const boardingGateEditSubtitle = document.getElementById("boardingGateEditSubtitle");
-const boardingGateEditInput = document.getElementById("boardingGateEditInput");
-const boardingTerminalEditInput = document.getElementById("boardingTerminalEditInput");
-const boardingGateEditCancelButton = document.getElementById("boardingGateEditCancelButton");
-const boardingGateEditSaveButton = document.getElementById("boardingGateEditSaveButton");
 const boardingTimeValue = document.getElementById("boardingTimeValue");
 const boardingBoardingSubtitle = document.getElementById("boardingBoardingSubtitle");
 const boardingTripFlight = document.getElementById("boardingTripFlight");
@@ -10191,8 +10230,119 @@ milesBackButton.addEventListener("click", () => {
       return doc(db, "flights", id);
     }
 
+// GATE_INFORMATION_START
+function gateInformation(flight, kind) {
+  return kind === "arrival" ? {gate:flight.arrivalGate || "",terminal:flight.arrivalTerminal || ""}
+    : {gate:flight.boardingGate || flight.departureGate || "",terminal:flight.boardingTerminal || flight.terminal || ""};
+}
+function gateInformationLocked(flight, kind) {
+  if (!flight || !["departure","arrival"].includes(kind)) return true;
+  const phase=getFlightPhase(flight);
+  if (kind === "arrival") return !!flight.actualGateArrival || ["gateArrival","completed"].includes(phase);
+  return !!flight.actualGateDeparture || !!flight.boardingStartMs || flight.boardingVerified === true ||
+    ["gateDeparture","taxi","takeoff","land","arrivalTaxi","gateArrival","completed"].includes(phase) ||
+    (flight.enableBoarding === true && phase !== "scheduled");
+}
+async function saveFlightGateInformation(flightId, kind, gate, terminal) {
+  if (!["departure","arrival"].includes(kind)) throw new Error("Invalid gate direction.");
+  gate=String(gate || "").trim().toUpperCase();terminal=String(terminal || "").trim();
+  if (gate.length>20 || terminal.length>40) throw new Error("Gate or terminal is too long.");
+  return runTransaction(db,async transaction=>{
+    const ref=getFlightRef(flightId),snapshot=await transaction.get(ref);
+    if (!snapshot.exists()) throw new Error("This flight is no longer available.");
+    const flight=snapshot.data();
+    if (gateInformationLocked(flight,kind)) throw new Error(`${kind === "arrival" ? "Arrival" : "Departure"} gate information is locked for this phase.`);
+    const sessionRef=kind === "departure" ? doc(db,"boardingSessions",flight.boardingSessionId || flightId) : null;
+    const session=sessionRef ? await transaction.get(sessionRef) : null;
+    const updates=kind === "arrival" ? {arrivalGate:gate,arrivalTerminal:terminal}
+      : {boardingGate:gate,departureGate:gate,boardingTerminal:terminal,terminal};
+    transaction.update(ref,{...updates,updatedAt:serverTimestamp()});
+    if (session?.exists()) transaction.update(sessionRef,{boardingGate:gate,boardingTerminal:terminal,updatedAt:serverTimestamp()});
+    return updates;
+  });
+}
+// GATE_INFORMATION_END
+
+const managementGatePanel=document.getElementById("managementGatePanel");
+const managementGateModal=document.getElementById("managementGateModal");
+const managementGateInput=document.getElementById("managementGateInput");
+const managementTerminalInput=document.getElementById("managementTerminalInput");
+const managementGateSave=document.getElementById("managementGateSave");
+const managementGateCancel=document.getElementById("managementGateCancel");
+let managementGateContext=null;
+let managementGateBusy=false;
+function renderManagementGateInformation() {
+  if (!activeFlight) return;
+  for (const kind of ["departure","arrival"]) {
+    const row=managementGatePanel.querySelector(`[data-gate-row="${kind}"]`);
+    const info=gateInformation(activeFlight,kind),locked=gateInformationLocked(activeFlight,kind);
+    const value=row.querySelector("[data-gate-value]"),terminal=row.querySelector("[data-gate-terminal]");
+    const changed=value.textContent !== (info.gate || "--") || terminal.textContent !== `Terminal ${info.terminal || "--"}`;
+    value.textContent=info.gate || "--";terminal.textContent=`Terminal ${info.terminal || "--"}`;
+    if (kind === "departure") updateDetailAirportGateDisplay(detailDepartureSection,detailDepartureGatePill,detailDepartureTerminal,info.gate,info.terminal,"↗");
+    else updateDetailAirportGateDisplay(detailArrivalSection,detailArrivalGatePill,detailArrivalTerminal,info.gate,info.terminal,"↘");
+    row.querySelector("[data-gate-change]").disabled=locked || managementGateBusy;
+    row.querySelector("[data-gate-reset]").disabled=locked || managementGateBusy || !(info.gate || info.terminal);
+    if (changed && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      for (const element of [value,terminal]) element.animate([{opacity:.25,transform:"translateY(3px)"},{opacity:1,transform:"none"}],{duration:200,easing:"ease-out"});
+    }
+  }
+  managementGateSave.disabled=managementGateBusy || !!managementGateContext && gateInformationLocked(activeFlight,managementGateContext.kind);
+  managementGateSave.innerHTML=managementGateBusy ? '<span class="button-spinner" aria-hidden="true"></span>' : "Save gate";
+  managementGateCancel.disabled=managementGateBusy;
+}
+function closeManagementGateEditor() {
+  if (managementGateBusy) return;
+  const context=managementGateContext;
+  closeManagementModal(managementGateModal,()=>{
+    managementGateContext=null;
+    if (context && activeFlight?.id === context.flightId) managementGatePanel.querySelector(`[data-gate-change="${context.kind}"]`).focus();
+  });
+}
+function openManagementGateEditor(kind) {
+  if (!activeFlight || managementGateBusy || gateInformationLocked(activeFlight,kind)) return;
+  managementGateContext={flightId:activeFlight.id,kind};
+  const info=gateInformation(activeFlight,kind);
+  document.getElementById("managementGateModalTitle").textContent=`Change ${kind} gate`;
+  managementGateInput.value=info.gate;managementTerminalInput.value=info.terminal;
+  renderManagementGateInformation();openManagementModal(managementGateModal);
+  window.setTimeout(()=>{if(managementGateModal.classList.contains("active")){managementGateInput.focus();managementGateInput.select();}},220);
+}
+async function commitManagementGate(kind,reset=false) {
+  const flight=activeFlight;
+  if (!flight || managementGateBusy || gateInformationLocked(flight,kind)) return;
+  managementGateBusy=true;renderManagementGateInformation();
+  try {
+    const updates=await saveFlightGateInformation(flight.id,kind,reset ? "" : managementGateInput.value,reset ? "" : managementTerminalInput.value);
+    patchFlightCache(flight.id,updates);
+    if (activeBoardingPassFlight?.id === flight.id) {
+      activeBoardingPassFlight={...activeBoardingPassFlight,...updates};updateBoardingGateCard(activeBoardingPassFlight);
+    }
+    managementGateBusy=false;
+    if (!reset) closeManagementGateEditor();
+    if (activeFlight?.id === flight.id) showManagementMiniToast(`${kind === "arrival" ? "Arrival" : "Departure"} gate ${reset ? "reset" : "updated"}!`);
+  } catch (error) {
+    if (activeFlight?.id === flight.id) showManagementMiniToast(error.message || "Gate information could not be saved. Please try again.");
+  } finally {managementGateBusy=false;renderManagementGateInformation();}
+}
+managementGatePanel.addEventListener("click",event=>{
+  const change=event.target.closest("[data-gate-change]"),reset=event.target.closest("[data-gate-reset]");
+  if (change && !change.disabled) openManagementGateEditor(change.dataset.gateChange);
+  if (reset && !reset.disabled) commitManagementGate(reset.dataset.gateReset,true);
+});
+managementGateCancel.addEventListener("click",closeManagementGateEditor);
+managementGateModal.addEventListener("click",event=>{if(event.target === managementGateModal) closeManagementGateEditor();});
+managementGateSave.addEventListener("click",()=>{
+  if (managementGateContext && activeFlight?.id === managementGateContext.flightId) commitManagementGate(managementGateContext.kind);
+});
+
 async function updateSiteFlight(id, updates) {
-  return updateDoc(getFlightRef(id), updates);
+  const flight=allFlights.get(id) || (activeFlight?.id === id ? activeFlight : null);
+  const patch={...updates};
+  if (flight && typeof patch.scheduledDeparture === "string" && patch.scheduledDeparture !== flight.scheduledDeparture) {
+    patch.siteScheduleChange={id:crypto.randomUUID(),source:"main-site",field:"scheduledDeparture",from:flight.scheduledDeparture || "",to:patch.scheduledDeparture};
+  }
+  return updateDoc(getFlightRef(id), patch);
 }
 
     function getPassportExpiresAtMs(passport) {
@@ -10738,6 +10888,10 @@ function updateAircraftInfoCard(flight) {
       return Math.round((later - earlier) / 60000);
     }
 
+    function formatDelayMinutes(minutes) {
+      const value=Math.max(0,Math.round(Math.abs(Number(minutes) || 0)));
+      return value >= 60 ? `${Math.floor(value/60)}h ${String(value%60).padStart(2,"0")}m` : `${value}m`;
+    }
     function describeDifference(actualDate, scheduledDate, lateLabel = "Late", earlyLabel = "Early") {
       if (!actualDate || !scheduledDate) return {
         text: "On Time",
@@ -10748,14 +10902,14 @@ function updateAircraftInfoCard(flight) {
 
       if (difference > 0) {
         return {
-          text: `${formatDurationFromMinutes(difference)} ${lateLabel}`,
+          text: `${formatDelayMinutes(difference)} ${lateLabel}`,
           good: false
         };
       }
 
       if (difference < 0) {
         return {
-          text: `${formatDurationFromMinutes(Math.abs(difference))} ${earlyLabel}`,
+          text: `${formatDelayMinutes(Math.abs(difference))} ${earlyLabel}`,
           good: true
         };
       }
@@ -13758,10 +13912,6 @@ function isPriorityPassenger(flight) {
   return flight.premiumSeat === true || flight.premiumEconomySeat === true;
 }
 
-function canEditBoardingGateInfo(flight) {
-  return flight && getFlightPhase(flight) === "scheduled";
-}
-
 function updateBoardingGateCard(flight) {
   const gate = flight.boardingGate || flight.departureGate || "";
   const terminal = flight.boardingTerminal || flight.terminal || "";
@@ -13769,61 +13919,6 @@ function updateBoardingGateCard(flight) {
   boardingGateValue.textContent = gate || "--";
   boardingTerminalValue.textContent = terminal ? `Terminal ${terminal}` : "Terminal --";
 
-  boardingGateCard.classList.toggle("locked", !canEditBoardingGateInfo(flight));
-}
-
-function closeBoardingGateEditor() {
-  boardingGateEditOverlay.classList.remove("active");
-  boardingGateEditPopup.classList.remove("active");
-  boardingGateEditInput.value = "";
-  boardingTerminalEditInput.value = "";
-}
-
-function openBoardingGateEditor() {
-  if (!activeBoardingPassFlight || !canEditBoardingGateInfo(activeBoardingPassFlight)) {
-    return;
-  }
-
-  const gate = activeBoardingPassFlight.boardingGate || activeBoardingPassFlight.departureGate || "";
-  const terminal = activeBoardingPassFlight.boardingTerminal || activeBoardingPassFlight.terminal || "";
-
-  const missingGate = !gate;
-  const missingTerminal = !terminal;
-
-  boardingGateEditTitle.textContent = "Edit Departure Gate";
-
-  if (missingGate && missingTerminal) {
-    boardingGateEditSubtitle.textContent = "Add a gate and terminal if they have been assigned.";
-    boardingGateEditInput.style.display = "block";
-    boardingTerminalEditInput.style.display = "block";
-  } else if (missingGate) {
-    boardingGateEditSubtitle.textContent = "Add the departure gate if it has been assigned.";
-    boardingGateEditInput.style.display = "block";
-    boardingTerminalEditInput.style.display = "none";
-  } else if (missingTerminal) {
-    boardingGateEditSubtitle.textContent = "Add the terminal if it has been assigned.";
-    boardingGateEditInput.style.display = "none";
-    boardingTerminalEditInput.style.display = "block";
-  } else {
-    boardingGateEditSubtitle.textContent = "Update gate or terminal before boarding starts.";
-    boardingGateEditInput.style.display = "block";
-    boardingTerminalEditInput.style.display = "block";
-  }
-
-  boardingGateEditInput.value = gate;
-  boardingTerminalEditInput.value = terminal;
-
-  boardingGateEditOverlay.classList.add("active");
-  boardingGateEditPopup.classList.add("active");
-
-  setTimeout(() => {
-    const firstVisibleInput = boardingGateEditInput.style.display !== "none"
-      ? boardingGateEditInput
-      : boardingTerminalEditInput;
-
-    firstVisibleInput.focus();
-    firstVisibleInput.select();
-  }, 220);
 }
     
     function openBoardingPassPage(flight, returnTarget = "home") {
@@ -14075,59 +14170,6 @@ function patchFlightCache(flightId, updates) {
 
     boardingPassCloseButton.addEventListener("click", closeBoardingPassPage);
 
-    boardingGateCard.addEventListener("click", openBoardingGateEditor);
-
-boardingGateCard.addEventListener("keydown", (event) => {
-  if (event.key !== "Enter" && event.key !== " ") return;
-
-  event.preventDefault();
-  openBoardingGateEditor();
-});
-
-boardingGateEditOverlay.addEventListener("click", closeBoardingGateEditor);
-boardingGateEditCancelButton.addEventListener("click", closeBoardingGateEditor);
-
-boardingGateEditSaveButton.addEventListener("click", async () => {
-  if (!activeBoardingPassFlight || !canEditBoardingGateInfo(activeBoardingPassFlight)) {
-    closeBoardingGateEditor();
-    return;
-  }
-
-  const currentGate = activeBoardingPassFlight.boardingGate || activeBoardingPassFlight.departureGate || "";
-  const currentTerminal = activeBoardingPassFlight.boardingTerminal || activeBoardingPassFlight.terminal || "";
-
-  const updates = {
-    boardingGate: boardingGateEditInput.style.display === "none"
-      ? currentGate
-      : boardingGateEditInput.value.trim().toUpperCase(),
-    boardingTerminal: boardingTerminalEditInput.style.display === "none"
-      ? currentTerminal
-      : boardingTerminalEditInput.value.trim()
-  };
-
-  boardingGateEditSaveButton.disabled = true;
-  boardingGateEditSaveButton.style.opacity = "0.72";
-
-  try {
-    await updateSiteFlight(activeBoardingPassFlight.id, updates);
-
-    activeBoardingPassFlight = {
-      ...activeBoardingPassFlight,
-      ...updates
-    };
-
-    allFlights.set(activeBoardingPassFlight.id, activeBoardingPassFlight);
-    updateBoardingGateCard(activeBoardingPassFlight);
-    closeBoardingGateEditor();
-    showNotification("Departure gate updated!");
-  } catch (error) {
-    console.error("Error updating departure gate:", error);
-    alert("Departure gate could not be updated. Check your Firestore rules.");
-  } finally {
-    boardingGateEditSaveButton.disabled = false;
-    boardingGateEditSaveButton.style.opacity = "1";
-  }
-});
 
 boardingTripDetailsButton.addEventListener("click", () => {
   if (!activeBoardingPassFlight) return;
@@ -14652,6 +14694,7 @@ document.body.style.overflow = "hidden";
 
     function renderManagementPage() {
       if (!activeFlight) return;
+      renderManagementGateInformation();
 
       const airline = activeFlight.airline || "AA";
       const flightNumber = activeFlight.flightNumber || "0000";
@@ -14729,16 +14772,16 @@ document.body.style.overflow = "hidden";
       const early = departureDiff < 0 || arrivalDiff < 0;
       managementOverallStatus.textContent = delayed ? "Delayed" : early ? "Early" : "On time";
       managementOverallStatus.className = `flight-status-pill ${delayed ? "delayed" : early ? "early" : ""}`;
-      managementDepartureVariance.textContent = departureDiff > 0 ? `Delayed ${departureDiff}m` : departureDiff < 0 ? `Early ${Math.abs(departureDiff)}m` : "On time";
-      managementArrivalVariance.textContent = arrivalDiff > 0 ? `Delayed ${arrivalDiff}m` : arrivalDiff < 0 ? `Early ${Math.abs(arrivalDiff)}m` : "On time";
+      managementDepartureVariance.textContent = departureDiff > 0 ? `Delayed ${formatDelayMinutes(departureDiff)}` : departureDiff < 0 ? `Early ${formatDelayMinutes(departureDiff)}` : "On time";
+      managementArrivalVariance.textContent = arrivalDiff > 0 ? `Delayed ${formatDelayMinutes(arrivalDiff)}` : arrivalDiff < 0 ? `Early ${formatDelayMinutes(arrivalDiff)}` : "On time";
       managementDepartureVariance.className = `variance-pill ${departureDiff > 0 ? "delayed" : departureDiff < 0 ? "early" : ""}`;
       managementArrivalVariance.className = `variance-pill ${arrivalDiff > 0 ? "delayed" : arrivalDiff < 0 ? "early" : ""}`;
       managementDepartureSubtitle.textContent = activeFlight.actualGateDeparture
         ? `Final gate departure recorded · Scheduled ${formatTime12Hour(departureOriginal)}`
-        : `Scheduled ${formatTime12Hour(departureOriginal)} · ${departureDiff === 0 ? "Matches scheduled time" : departureDiff < 0 ? `${Math.abs(departureDiff)} minutes earlier than scheduled` : `${departureDiff} minutes later than scheduled`}`;
+        : `Scheduled ${formatTime12Hour(departureOriginal)} · ${departureDiff === 0 ? "Matches scheduled time" : `${formatDelayMinutes(departureDiff)} ${departureDiff < 0 ? "earlier" : "later"} than scheduled`}`;
       managementArrivalSubtitle.textContent = activeFlight.actualGateArrival
         ? `Final gate arrival recorded · Scheduled ${formatTime12Hour(arrivalOriginal)}`
-        : `Scheduled ${formatTime12Hour(arrivalOriginal)} · ${arrivalDiff === 0 ? "Matches scheduled time" : arrivalDiff < 0 ? `${Math.abs(arrivalDiff)} minutes earlier than scheduled` : `${arrivalDiff} minutes later than scheduled`}`;
+        : `Scheduled ${formatTime12Hour(arrivalOriginal)} · ${arrivalDiff === 0 ? "Matches scheduled time" : `${formatDelayMinutes(arrivalDiff)} ${arrivalDiff < 0 ? "earlier" : "later"} than scheduled`}`;
       managementDepartureStatusRow.classList.toggle("locked", Boolean(activeFlight.actualGateDeparture));
       managementArrivalStatusRow.classList.toggle("locked", Boolean(activeFlight.actualGateArrival));
       managementEditDepartureButton.textContent = activeFlight.actualGateDeparture ? "Locked" : "Change";
@@ -15260,6 +15303,13 @@ document.body.style.overflow = "hidden";
       });
     }
 
+    let managementDeleteReadyAt=Infinity;
+    let managementDeleteCooldownTimer=null;
+    let managementDeleteFlightId="";
+    function canConfirmManagementDelete() {
+      return !isManagementDeletingFlight && managementDeleteModal.classList.contains("active") && !managementDeleteModal.classList.contains("closing") &&
+        activeFlight?.id===managementDeleteFlightId && performance.now()>=managementDeleteReadyAt;
+    }
     function openManagementDeleteModal() {
       if (!activeFlight || isManagementDeletingFlight) return;
 
@@ -15268,22 +15318,36 @@ document.body.style.overflow = "hidden";
         ? `Delete ${flightLabel} from this trip? Its cost will be removed from the pending trip charge (or refunded if paid with miles). The other flights will stay. If no flights remain, the trip will be deleted.`
         : `This removes ${flightLabel} from Flight Management, the main site, documents, Aviator Reserve, and connected records.`;
       openManagementModal(managementDeleteModal);
+      window.clearTimeout(managementDeleteCooldownTimer);
+      managementDeleteFlightId=activeFlight.id;
+      managementDeleteReadyAt=performance.now()+3000;
+      confirmManagementDeleteButton.classList.remove("cooldown");
+      void confirmManagementDeleteButton.offsetWidth;
+      confirmManagementDeleteButton.classList.add("cooldown");
+      updateManagementDeleteButton();
+      managementDeleteCooldownTimer=window.setTimeout(()=>{
+        confirmManagementDeleteButton.classList.remove("cooldown");updateManagementDeleteButton();
+      },3000);
     }
 
     function closeManagementDeleteModal() {
       if (isManagementDeletingFlight) return;
+      window.clearTimeout(managementDeleteCooldownTimer);
+      managementDeleteReadyAt=Infinity;managementDeleteFlightId="";
+      confirmManagementDeleteButton.classList.remove("cooldown");
+      updateManagementDeleteButton();
       closeManagementModal(managementDeleteModal);
     }
 
     function updateManagementDeleteButton() {
       deleteFlightButton.disabled = isManagementDeletingFlight;
-      confirmManagementDeleteButton.disabled = isManagementDeletingFlight;
+      confirmManagementDeleteButton.disabled = !canConfirmManagementDelete();
       cancelManagementDeleteButton.disabled = isManagementDeletingFlight;
       confirmManagementDeleteButton.classList.toggle("loading", isManagementDeletingFlight);
       deleteFlightButton.classList.toggle("loading", isManagementDeletingFlight);
       confirmManagementDeleteButton.innerHTML = isManagementDeletingFlight
         ? '<span class="button-spinner" aria-hidden="true"></span>'
-        : "Delete flight";
+        : "<span>Delete flight</span>";
       deleteFlightButton.innerHTML = isManagementDeletingFlight
         ? '<span class="button-spinner" aria-hidden="true"></span>'
         : "Delete flight";
@@ -15344,6 +15408,7 @@ document.body.style.overflow = "hidden";
     }
 
     function closeFlightManagementPage() {
+      closeManagementGateEditor();
       managementEmbedPage.classList.remove("active");
       managementEmbedPage.setAttribute("aria-hidden", "true");
       managementMiniToast.classList.remove("active", "leaving");
@@ -15456,6 +15521,11 @@ document.addEventListener("click", (event) => {
 });
 
 document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && markPopup.classList.contains("active")) {closeMarkPopup();return;}
+  if (event.key === "Escape" && managementGateModal.classList.contains("active")) {
+    closeManagementGateEditor();
+    return;
+  }
   if (event.key === "Escape" && managementScheduleModal.classList.contains("active")) {
     closeManagementScheduleModal();
     return;
@@ -15613,6 +15683,7 @@ createdAt: serverTimestamp()
     function refreshActiveFlight(updatedFlight) {
       if (activeFlight && updatedFlight.id === activeFlight.id) {
         activeFlight = updatedFlight;
+        if (managementEmbedPage.classList.contains("active")) renderManagementGateInformation();
 
         if (detailPage.classList.contains("active")) {
           openFlightDetails(updatedFlight);
@@ -16140,56 +16211,66 @@ const phaseOrder = hasBoarding
       }
     }
 
-    function openMarkPopup(phase) {
-      pendingMarkPhase = phase;
-
-      const titles = {
-  boarding: "Start Boarding",
-  gateDeparture: "Mark Gate Departure",
-  takeoff: "Mark Takeoff",
-  land: "Mark Landing",
-  gateArrival: "Mark Gate Arrival"
-};
-
-      markPopupTitle.textContent = titles[phase] || "Mark Phase";
-      markTimeInput.value = "";
-markGateInput.value = "";
-markTerminalInput.value = "";
-
-if (phase === "boarding") {
-  markTimeInput.style.display = "none";
-  markGateInput.style.display = "block";
-  markTerminalInput.style.display = "none";
-  markGateInput.placeholder = "Gate C12";
-} else if (phase === "gateArrival") {
-  markTimeInput.style.display = "block";
-  markGateInput.style.display = "block";
-  markTerminalInput.style.display = "block";
-  markGateInput.placeholder = "Arrival gate C12";
-  markTerminalInput.placeholder = "Arrival terminal (optional)";
-} else {
-  markTimeInput.style.display = "block";
-  markGateInput.style.display = "none";
-  markTerminalInput.style.display = "none";
-}
-
-markPopupOverlay.classList.add("active");
-      markPopup.classList.add("active");
-
-      setTimeout(() => {
-  if (phase === "boarding") {
-    markGateInput.focus();
-  } else {
-    markTimeInput.focus();
-  }
-}, 240);
+    const phaseMarkLabels={boarding:"Boarding",gateDeparture:"Gate Departure",takeoff:"Takeoff",land:"Landing",gateArrival:"Gate Arrival"};
+    let phaseMarkFlightId="";
+    let isMarkSaving=false;
+    function phonePhaseTime(now=new Date()) {return `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;}
+    function phaseTimeLabel(value) {
+      if (!/^\d{2}:\d{2}$/.test(value || "")) return "--";
+      const [hour,minute]=value.split(":").map(Number);
+      return `${hour%12 || 12}:${String(minute).padStart(2,"0")}${hour>=12 ? "pm" : "am"}`;
     }
-
-    function closeMarkPopup() {
+    function updatePhaseMarkSummary() {
+      if (!pendingMarkPhase) return;
+      const label=phaseMarkLabels[pendingMarkPhase] || "Phase";
+      document.getElementById("markTimeSummary").textContent=`${label}: ${phaseTimeLabel(markTimeInput.value)}`;
+      document.getElementById("markGateSummary").textContent=`Gate: ${markGateInput.value.trim().toUpperCase() || "--"}`;
+      document.getElementById("markTerminalSummary").textContent=`Terminal: ${markTerminalInput.value.trim() || "--"}`;
+      const gateRequired=["boarding","gateArrival"].includes(pendingMarkPhase);
+      confirmMarkButton.disabled=isMarkSaving || !pendingMarkPhase || (pendingMarkPhase!=="boarding" && !markTimeInput.value) || (gateRequired && !markGateInput.value.trim());
+      confirmMarkButton.innerHTML=isMarkSaving ? '<span class="button-spinner" aria-hidden="true"></span>' : pendingMarkPhase === "boarding" ? "Start Boarding" : `Mark ${label}`;
+      cancelMarkButton.disabled=isMarkSaving;
+      markPopup.querySelectorAll("[data-mark-change]").forEach(button=>button.disabled=isMarkSaving);
+    }
+    function openMarkPopup(phase) {
+      if (!activeFlight || isMarkSaving || !phaseMarkLabels[phase]) return;
+      pendingMarkPhase=phase;phaseMarkFlightId=activeFlight.id;
+      markPopupTitle.textContent=`Mark ${phaseMarkLabels[phase]}`;
+      markTimeInput.value=phonePhaseTime();markGateInput.value="";markTerminalInput.value="";
+      if (phase === "boarding" || phase === "gateArrival") {
+        const info=gateInformation(activeFlight,phase === "boarding" ? "departure" : "arrival");
+        markGateInput.value=info.gate;markTerminalInput.value=info.terminal;
+      }
+      document.getElementById("markTimeField").hidden=phase === "boarding";
+      document.getElementById("markGateField").hidden=!["boarding","gateArrival"].includes(phase);
+      document.getElementById("markTerminalField").hidden=phase !== "gateArrival";
+      for (const name of ["Time","Gate","Terminal"]) {
+        document.getElementById(`mark${name}Editor`).classList.remove("expanded");
+        document.getElementById(`mark${name}Input`).disabled=true;
+      }
+      markPopup.querySelectorAll("[data-mark-change]").forEach(button=>button.setAttribute("aria-expanded","false"));
+      updatePhaseMarkSummary();markPopup.setAttribute("aria-hidden","false");
+      markPopupOverlay.classList.add("active");markPopup.classList.add("active");
+      window.setTimeout(()=>{if(markPopup.classList.contains("active")) (confirmMarkButton.disabled ? markPopup.querySelector('[data-mark-change="gate"]') : confirmMarkButton).focus();},240);
+    }
+    function closeMarkPopup(force=false) {
+      if (isMarkSaving && force!==true) return;
       pendingMarkPhase = null;
+      phaseMarkFlightId="";
       markPopupOverlay.classList.remove("active");
       markPopup.classList.remove("active");
+      markPopup.setAttribute("aria-hidden","true");
     }
+    markPopup.addEventListener("click",event=>{
+      const button=event.target.closest("[data-mark-change]");
+      if (!button || isMarkSaving) return;
+      const name={time:"Time",gate:"Gate",terminal:"Terminal"}[button.dataset.markChange];
+      const editor=document.getElementById(`mark${name}Editor`),input=document.getElementById(`mark${name}Input`);
+      const expanded=!editor.classList.contains("expanded");editor.classList.toggle("expanded",expanded);input.disabled=!expanded;
+      button.setAttribute("aria-expanded",String(expanded));
+      if(expanded)window.setTimeout(()=>{if(editor.classList.contains("expanded"))input.focus();},200);
+    });
+    for(const input of [markTimeInput,markGateInput,markTerminalInput])input.addEventListener("input",updatePhaseMarkSummary);
 
     cancelMarkButton.addEventListener("click", closeMarkPopup);
     markPopupOverlay.addEventListener("click", closeMarkPopup);
@@ -16434,7 +16515,7 @@ if (
     });
 
     confirmMarkButton.addEventListener("click", async () => {
-      if (!activeFlight || !pendingMarkPhase) return;
+      if (!activeFlight || !pendingMarkPhase || isMarkSaving || activeFlight.id!==phaseMarkFlightId) return;
 
 if (pendingMarkPhase === "gateDeparture" && !hasCompletedPreDepartureDocuments(activeFlight)) {
   const openDocs = confirm("Required pre-departure documents must be completed before gate departure. Open documents now?");
@@ -16452,7 +16533,7 @@ if (pendingMarkPhase !== "boarding" && !markTimeInput.value) return;
 if (pendingMarkPhase === "gateArrival" && !markGateInput.value.trim()) return;
 
 const time = markTimeInput.value;
-const gate = markGateInput.value.trim();
+const gate = markGateInput.value.trim().toUpperCase();
 const terminal = markTerminalInput.value.trim();
       const updates = {};
       const flight = activeFlight;
@@ -16527,17 +16608,19 @@ const actualGateArrivalDate = actualLandDate
         updates.arrivalTerminal = terminal;
       }
 
+      isMarkSaving=true;
+      updatePhaseMarkSummary();
       confirmMarkButton.disabled = true;
       confirmMarkButton.style.opacity = "0.72";
 
       try {
   const markedPhase = pendingMarkPhase;
 
-  await updateSiteFlight(activeFlight.id, updates);
+  await updateSiteFlight(flight.id, updates);
 
-        if (pendingMarkPhase === "gateDeparture" && activeFlight.enableBoarding === true) {
+        if (pendingMarkPhase === "gateDeparture" && flight.enableBoarding === true) {
   await setDoc(
-    doc(db, "boardingSessions", activeFlight.boardingSessionId || activeFlight.id),
+    doc(db, "boardingSessions", flight.boardingSessionId || flight.id),
     {
       active: false,
       departedGate: true,
@@ -16549,13 +16632,14 @@ const actualGateArrivalDate = actualLandDate
 }
 
   const completedPhaseFlight = {
-    ...activeFlight,
+    ...(allFlights.get(flight.id) || flight),
     ...updates,
-    id: activeFlight.id
+    id: flight.id
   };
-  patchFlightCache(activeFlight.id, updates);
+  patchFlightCache(flight.id, updates);
 
-  closeMarkPopup();
+  closeMarkPopup(true);
+  if (activeFlight?.id!==flight.id) return;
   editFlightPage.classList.remove("active");
 
   if (
@@ -16596,7 +16680,9 @@ if (
         console.error("Error marking phase:", error);
         alert("Phase could not be marked.");
       } finally {
-        confirmMarkButton.disabled = false;
+        isMarkSaving=false;
+        if (markPopup.classList.contains("active")) updatePhaseMarkSummary();
+        else {confirmMarkButton.disabled=false;cancelMarkButton.disabled=false;}
         confirmMarkButton.style.opacity = "1";
       }
     });
@@ -18017,14 +18103,12 @@ renderTripsHome();
       }
     });
     confirmManagementDeleteButton.addEventListener("click", async () => {
-      if (!activeFlight || isManagementDeletingFlight) return;
+      if (!activeFlight || !canConfirmManagementDelete()) return;
 
       isManagementDeletingFlight = true;
       updateManagementDeleteButton();
 
       try {
-        await new Promise((resolve) => setTimeout(resolve, 3000));
-
         const deletingId = activeFlight.id;
         const deletingFlight = activeFlight;
         await deleteFlightWithNfl(deletingFlight);
